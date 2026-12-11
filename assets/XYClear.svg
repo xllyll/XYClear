@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#173F54"/>
+      <stop offset="0.55" stop-color="#10283F"/>
+      <stop offset="1" stop-color="#091525"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="20" y1="26" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#67E8F9"/>
+      <stop offset="0.5" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="xy" x1="36" y1="40" x2="80" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F0FBFF"/>
+      <stop offset="0.55" stop-color="#A5F3FC"/>
+      <stop offset="1" stop-color="#4ADEEC"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景圆角板 -->
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#bg)" stroke="#315A70" stroke-width="1.5"/>
+  <path d="M32,4 H76 L4,62 V32 A28,28 0 0 1 32,4 Z" fill="#FFFFFF" opacity="0.07"/>
+
+  <!-- 电脑：显示器 + 支架 -->
+  <rect x="20" y="26" width="76" height="56" rx="8" fill="#0C1D30" stroke="url(#frame)" stroke-width="4.5"/>
+  <path d="M58,82 L58,92 M42,96 L70,96" fill="none" stroke="url(#frame)" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- 屏幕上的 XY -->
+  <path d="M36,40 L52,66 M52,40 L36,66 M62,40 L71,53 L80,40 M71,53 L71,66"
+        fill="none" stroke="url(#xy)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 扫帚：柄 + 刷头 + 箍 + 刷丝 -->
+  <path d="M110,48 L88,82" fill="none" stroke="#F59E0B" stroke-width="6" stroke-linecap="round"/>
+  <path d="M82,76 L98,86 L88,108 L68,98 Z" fill="#FBBF24"/>
+  <path d="M83,80 L95,88" fill="none" stroke="#D97706" stroke-width="3" stroke-linecap="round"/>
+  <path d="M84,90 L78,101 M90,93 L84,104" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+</svg>
