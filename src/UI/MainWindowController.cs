@@ -1099,6 +1099,23 @@ namespace DiskCleaner.UI
             return sb.ToString();
         }
 
+        /// <summary>自检用：真实跑一次扫描并泵消息循环，返回结束状态</summary>
+        public string DebugRunScan(int timeoutMs)
+        {
+            StartScan();
+            DateTime start = DateTime.Now;
+            while (_busy && (DateTime.Now - start).TotalMilliseconds < timeoutMs)
+            {
+                var frame = new DispatcherFrame();
+                Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background,
+                    new Action(delegate { frame.Continue = false; }));
+                Dispatcher.PushFrame(frame);
+                Thread.Sleep(10);
+            }
+            return string.Format("checked={0} busy={1} scanEnabled={2} rows={3} status={4}",
+                CheckedRules().Count, _busy, _btnScan.IsEnabled, _rows.Count, _txtStatus.Text);
+        }
+
         private void AddSampleRow(int ruleIndex, string path, long bytes, int files, string status)
         {
             var item = new ScanItem();

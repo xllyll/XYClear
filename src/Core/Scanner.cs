@@ -80,7 +80,10 @@ namespace DiskCleaner.Core
             foreach (string root in roots)
             {
                 string normalized = PathGuard.Normalize(root);
-                if (normalized != null && PathGuard.IsUnder(path, normalized)) return true;
+                if (normalized == null) continue;
+                // 盘根自带尾反斜杠（C:\），IsUnder 要求 root 不以分隔符结尾
+                normalized = normalized.TrimEnd('\\', '/');
+                if (normalized.Length > 0 && PathGuard.IsUnder(path, normalized)) return true;
             }
             return false;
         }

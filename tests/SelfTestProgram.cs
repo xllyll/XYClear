@@ -43,6 +43,11 @@ namespace DiskCleaner.Tests
                 Shot(args[1]);
             }
 
+            if (args.Length >= 1 && args[0] == "--scan")
+            {
+                ScanRepro();
+            }
+
             Console.WriteLine(_failed == 0 ? "== 全部通过 ==" : "== 失败 " + _failed + " 项 ==");
             return _failed == 0 ? 0 : 1;
         }
@@ -166,6 +171,14 @@ namespace DiskCleaner.Tests
                     Check(item.Bytes == 1024 + 2048 + 4096, "体积统计正确", item.Bytes.ToString());
                     Check(!item.AccessDenied, "沙箱内没有权限问题", "");
                 }
+
+                var scopedRoots = new List<string>();
+                scopedRoots.Add(Path.GetPathRoot(junk));
+                List<ScanItem> scoped = scanner.Scan(rules, 7, scopedRoots, null, null);
+                Check(scoped.Count == 1, "盘根过滤后仍扫到沙箱", scoped.Count.ToString());
+                var otherRoots = new List<string>();
+                otherRoots.Add("Z:\\");
+                Check(scanner.Scan(rules, 7, otherRoots, null, null).Count == 0, "其他盘根过滤排除沙箱", "");
 
                 var cleaner = new Cleaner();
                 CleanReport report = cleaner.Clean(items, 7, null, null, null);
@@ -345,6 +358,27 @@ namespace DiskCleaner.Tests
             {
                 _failed++;
                 Console.WriteLine("  [FAIL] 截图：" + ex);
+            }
+        }
+
+        /// <summary>复现真实扫描：布局让绑定生效后跑一次 StartScan 并泵消息</summary>
+        private static void ScanRepro()
+        {
+            Console.WriteLine("[复现] 真实扫描流程");
+            try
+            {
+                Window win = MainWindowController.CreateWindow();
+                var controller = win.Tag as MainWindowController;
+                var root = win.Content as FrameworkElement;
+                root.Measure(new Size(1100, 740));
+                root.Arrange(new Rect(0, 0, 1100, 740));
+                root.UpdateLayout();
+                Console.WriteLine("  " + controller.DebugRunScan(60000));
+            }
+            catch (Exception ex)
+            {
+                _failed++;
+                Console.WriteLine("  [FAIL] 扫描复现：" + ex);
             }
         }
 
