@@ -768,6 +768,8 @@
                          HorizontalAlignment="Center" Margin="0,8,0,0"/>
               <ProgressBar x:Name="BusyBar" Style="{StaticResource Bar}" Minimum="0" Maximum="100" Value="0"
                            Margin="0,16,0,0"/>
+              <TextBlock x:Name="TxtBusyPercent" Text="0%" Style="{StaticResource Sub}"
+                         HorizontalAlignment="Center" Margin="0,10,0,0"/>
               <TextBlock x:Name="TxtBusyPath" Text="" FontFamily="Consolas, Microsoft YaHei UI" FontSize="11.5"
                          Foreground="#6B7F9E" TextTrimming="CharacterEllipsis" Margin="0,12,0,0"
                          HorizontalAlignment="Center" MaxWidth="420"/>

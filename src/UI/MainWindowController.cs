@@ -61,6 +61,8 @@ namespace DiskCleaner.UI
         private TextBlock _txtBusyTitle;
         private TextBlock _txtBusyCounter;
         private TextBlock _txtBusyPath;
+        private TextBlock _txtBusyPercent;
+        private DateTime _busyStartedAt;
         private ProgressBar _busyBar;
         private RotateTransform _spin;
         private System.Windows.Shapes.Ellipse _pulseDot;
@@ -140,6 +142,7 @@ namespace DiskCleaner.UI
             _txtBusyTitle = Find<TextBlock>("TxtBusyTitle");
             _txtBusyCounter = Find<TextBlock>("TxtBusyCounter");
             _txtBusyPath = Find<TextBlock>("TxtBusyPath");
+            _txtBusyPercent = Find<TextBlock>("TxtBusyPercent");
             _busyBar = Find<ProgressBar>("BusyBar");
             _spin = Find<RotateTransform>("SpinRotate");
             _pulseDot = Find<System.Windows.Shapes.Ellipse>("PulseDot");
@@ -786,6 +789,8 @@ namespace DiskCleaner.UI
                 if (verb != null) _counterVerb = verb;
                 _txtBusyCounter.Text = _counterVerb + " 0 个文件 · 0 B";
                 _txtBusyPath.Text = "";
+                _txtBusyPercent.Text = "0%";
+                _busyStartedAt = DateTime.Now;
                 _busyBar.Value = 0;
                 _progress.Value = 0;
                 StartAnimations();
@@ -876,18 +881,58 @@ namespace DiskCleaner.UI
 
             string path = progress.Path ?? "";
             string text = path.Length > 78 ? "…" + path.Substring(path.Length - 76) : path;
-            string counter = string.Format("{0} {1} 个文件 · {2}",
-                _counterVerb, progress.Files, Format.Bytes(progress.Bytes));
+            string counter = BuildCounter(progress);
+            string percentText = BuildPercentText(progress);
             double percent = progress.Percent;
 
             _dispatcher.BeginInvoke(new Action(delegate
             {
                 _txtBusyPath.Text = text;
                 _txtBusyCounter.Text = counter;
+                _txtBusyPercent.Text = percentText;
                 _busyBar.Value = percent;
                 _progress.Value = percent;
                 _txtStatus.Text = "正在处理：" + text;
             }));
+        }
+
+        private string BuildCounter(ScanProgress progress)
+        {
+            if (progress.PlannedBytes > 0)
+            {
+                return string.Format("{0} {1} 个文件 · {2} / {3}", _counterVerb, progress.Files,
+                    Format.Bytes(progress.Bytes), Format.Bytes(progress.PlannedBytes));
+            }
+            return string.Format("{0} {1} 个文件 · {2}", _counterVerb, progress.Files,
+                Format.Bytes(progress.Bytes));
+        }
+
+        private string BuildPercentText(ScanProgress progress)
+        {
+            string text = string.Format("{0:0}%", progress.Percent);
+            string eta = EstimateRemaining(progress);
+            if (eta != null) text += " · 剩余约 " + eta;
+            return text;
+        }
+
+        /// <summary>按已完成的量估算剩余时间，量太少时不显示，避免数字乱跳</summary>
+        private string EstimateRemaining(ScanProgress progress)
+        {
+            double elapsed = (DateTime.Now - _busyStartedAt).TotalSeconds;
+            if (elapsed < 1) return null;
+
+            if (progress.PlannedBytes > 0)
+            {
+                long remaining = progress.PlannedBytes - progress.Bytes;
+                if (remaining <= 0 || progress.Bytes <= 0) return null;
+                return Format.Duration(remaining / (progress.Bytes / elapsed));
+            }
+
+            if (progress.Total > 0 && progress.Done > 0 && progress.Done < progress.Total)
+            {
+                return Format.Duration(elapsed / progress.Done * (progress.Total - progress.Done));
+            }
+            return null;
         }
 
         // ------------------------------------------------------------ 自定义文件夹 / 提权 / 日志
@@ -996,6 +1041,7 @@ namespace DiskCleaner.UI
             ShowScanView();
             SetBusy(true, "正在扫描…", "已发现");
             _txtBusyCounter.Text = "已发现 128,430 个文件 · 3.21 GB";
+            _txtBusyPercent.Text = "42% · 剩余约 1 分 12 秒";
             _txtBusyPath.Text = @"C:\Users\admin\AppData\Local\Temp\";
             _busyBar.Value = 42;
             _progress.Value = 42;

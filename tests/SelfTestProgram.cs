@@ -37,6 +37,7 @@ namespace DiskCleaner.Tests
             TestFolderExplorer();
             TestDriveRing();
             TestUiSmoke();
+            TestCleanProgress();
 
             if (args.Length >= 2 && args[0] == "--shot")
             {
@@ -379,6 +380,58 @@ namespace DiskCleaner.Tests
             {
                 _failed++;
                 Console.WriteLine("  [FAIL] 扫描复现：" + ex);
+            }
+        }
+
+        private static void TestCleanProgress()
+        {
+            Console.WriteLine("[8] 清理进度（沙箱）");
+            string sandbox = Path.Combine(Path.GetTempPath(), "DiskCleanerProgress-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(sandbox);
+                for (int i = 0; i < 40; i++) WriteFile(Path.Combine(sandbox, "f" + i + ".tmp"), 1024, 30);
+
+                var rule = new CleanRule();
+                rule.Id = "progress";
+                rule.Name = "进度自检";
+                rule.Category = "测试";
+                rule.Paths.Add(sandbox);
+                var rules = new List<CleanRule>();
+                rules.Add(rule);
+
+                List<ScanItem> items = new Scanner().Scan(rules, 7, null, null, null);
+                Check(items.Count == 1 && items[0].Files == 40, "沙箱里扫到 40 个文件",
+                    items.Count == 0 ? "0" : items[0].Files.ToString());
+
+                var snapshots = new List<ScanProgress>();
+                CleanReport report = new Cleaner().Clean(items, 7, null,
+                    delegate(ScanProgress p) { snapshots.Add(p); }, null);
+
+                Check(report.DeletedFiles == 40, "删除 40 个文件", report.DeletedFiles.ToString());
+                Check(snapshots.Count > 0, "清理过程中上报了进度", snapshots.Count.ToString());
+
+                bool plannedOk = true;
+                bool monotonic = true;
+                double last = -1;
+                foreach (ScanProgress snapshot in snapshots)
+                {
+                    if (snapshot.PlannedFiles != 40 || snapshot.PlannedBytes != 40 * 1024) plannedOk = false;
+                    if (snapshot.Percent < last) monotonic = false;
+                    last = snapshot.Percent;
+                }
+                Check(plannedOk, "进度快照带着待删总量", "");
+                Check(monotonic, "百分比只增不减", "");
+                Check(last > 0 && last <= 100, "百分比落在 0~100", last.ToString());
+
+                Check(Format.Duration(0.4) == "不到 1 秒", "不足 1 秒的剩余时间", Format.Duration(0.4));
+                Check(Format.Duration(75) == "1 分 15 秒", "分钟格式的剩余时间", Format.Duration(75));
+                Check(Format.Duration(3725) == "1 小时 2 分", "小时格式的剩余时间", Format.Duration(3725));
+                Check(Format.Duration(double.NaN) == null, "估不出来时不显示剩余时间", "");
+            }
+            finally
+            {
+                TryDeleteTree(sandbox);
             }
         }
 

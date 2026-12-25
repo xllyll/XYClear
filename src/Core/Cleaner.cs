@@ -12,10 +12,23 @@ namespace DiskCleaner.Core
     /// </summary>
     public class Cleaner
     {
+        private long _plannedFiles;
+        private long _plannedBytes;
+        private DateTime _lastReportAt = DateTime.MinValue;
+
         public CleanReport Clean(IList<ScanItem> items, int minAgeDays, CleanLogger log,
             Action<ScanProgress> progress, Func<bool> cancelled)
         {
             var report = new CleanReport();
+
+            // 扫描结果就是待删清单，用它当分母算真实进度
+            _plannedFiles = 0;
+            _plannedBytes = 0;
+            foreach (ScanItem planned in items)
+            {
+                _plannedFiles += planned.Files;
+                _plannedBytes += planned.Bytes;
+            }
             DateTime cutoff = DateTime.Now.AddDays(-minAgeDays);
 
             if (log != null)
@@ -69,8 +82,14 @@ namespace DiskCleaner.Core
             return cancelled != null && cancelled();
         }
 
-        private static ScanProgress Report(string path, string label, int done, int total, CleanReport report)
+        private void ReportIfDue(string path, string label, int done, int total, CleanReport report,
+            Action<ScanProgress> progress, bool force)
         {
+            if (progress == null) return;
+            DateTime now = DateTime.UtcNow;
+            if (!force && (now - _lastReportAt).TotalMilliseconds < 100) return;
+            _lastReportAt = now;
+
             var snapshot = new ScanProgress();
             snapshot.Path = path;
             snapshot.Label = label;
@@ -78,7 +97,9 @@ namespace DiskCleaner.Core
             snapshot.Total = total;
             snapshot.Files = report.DeletedFiles;
             snapshot.Bytes = report.FreedBytes;
-            return snapshot;
+            snapshot.PlannedFiles = _plannedFiles;
+            snapshot.PlannedBytes = _plannedBytes;
+            progress(snapshot);
         }
 
         private void CleanRoot(string root, CleanRule rule, DateTime cutoff, CleanReport report,
@@ -98,7 +119,7 @@ namespace DiskCleaner.Core
 
                 string dir = stack.Pop();
                 visited.Add(dir);
-                if (progress != null) progress(Report(dir, rule.Name, done, total, report));
+                ReportIfDue(dir, rule.Name, done, total, report, progress, true);
 
                 string[] files;
                 try
@@ -123,6 +144,7 @@ namespace DiskCleaner.Core
                         return;
                     }
                     DeleteFile(file, root, cutoff, report, log);
+                    ReportIfDue(dir, rule.Name, done, total, report, progress, false);
                 }
 
                 if (!rule.Recurse) continue;
@@ -178,6 +200,9 @@ namespace DiskCleaner.Core
                     // 目录删不掉不影响结果
                 }
             }
+
+            // 收尾再报一次，否则最后一个目录删完界面还停在删除前的数字
+            ReportIfDue(root, rule.Name, done, total, report, progress, true);
         }
 
         private static void DeleteFile(string file, string root, DateTime cutoff, CleanReport report, CleanLogger log)

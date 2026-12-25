@@ -1,3 +1,5 @@
+using System;
+
 namespace DiskCleaner.Models
 {
     /// <summary>
@@ -22,9 +24,19 @@ namespace DiskCleaner.Models
 
         public long Bytes { get; set; }
 
+        /// <summary>清理时已知的待删总量，用来算真实百分比；扫描时为 0</summary>
+        public long PlannedFiles { get; set; }
+
+        public long PlannedBytes { get; set; }
+
         public double Percent
         {
-            get { return Total > 0 ? Done * 100.0 / Total : 0; }
+            get
+            {
+                // 清理时按已释放字节算，扫描时只能按已处理目录数算
+                if (PlannedBytes > 0) return Math.Min(100.0, Bytes * 100.0 / PlannedBytes);
+                return Total > 0 ? Done * 100.0 / Total : 0;
+            }
         }
     }
 }
